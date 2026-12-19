@@ -6,7 +6,7 @@
 //! # #[cfg(feature = "vulkan")]
 //! # fn main() {
 //! use gpu_allocator::vulkan::*;
-//! # use ash::vk;
+//! # use lye::vk;
 //! # let device = todo!();
 //! # let instance = todo!();
 //! # let physical_device = todo!();
@@ -31,7 +31,7 @@
 //! # fn main() {
 //! use gpu_allocator::vulkan::*;
 //! use gpu_allocator::MemoryLocation;
-//! # use ash::vk;
+//! # use lye::vk;
 //! # let device = todo!();
 //! # let instance = todo!();
 //! # let physical_device = todo!();

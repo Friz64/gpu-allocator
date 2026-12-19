@@ -96,7 +96,7 @@ impl AllocatorVisualizer {
                                 let Some(block) = block else { continue };
 
                                 ui.collapsing(format!("Block: {block_idx}"), |ui| {
-                                    use ash::vk::Handle;
+                                    use lye::vk::Handle;
 
                                     ui.label(format!("size: {} KiB", block.size / 1024));
                                     ui.label(format!(

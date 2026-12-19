@@ -1,16 +1,16 @@
 use std::default::Default;
 
-use ash::vk;
 use gpu_allocator::{
     vulkan::{AllocationCreateDesc, AllocationScheme, Allocator, AllocatorCreateDesc},
     MemoryLocation,
 };
 use log::info;
+use lye::vk;
 
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("trace")).init();
 
-    let entry = unsafe { ash::Entry::load() }.unwrap();
+    let entry = unsafe { lye::Entry::load() }.unwrap();
 
     // Create Vulkan instance
     let instance = {

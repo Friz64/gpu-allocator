@@ -5,8 +5,8 @@ use core::{fmt, marker::PhantomData};
 #[cfg(feature = "std")]
 use std::backtrace::Backtrace;
 
-use ash::vk;
 use log::{debug, Level};
+use lye::{vk, TaggedStructure};
 
 #[cfg(feature = "visualizer")]
 mod visualizer;
@@ -61,8 +61,8 @@ unsafe impl Send for SendSyncPtr {}
 unsafe impl Sync for SendSyncPtr {}
 
 pub struct AllocatorCreateDesc {
-    pub instance: ash::Instance,
-    pub device: ash::Device,
+    pub instance: lye::Instance,
+    pub device: lye::Device,
     pub physical_device: vk::PhysicalDevice,
     pub debug_settings: AllocatorDebugSettings,
     pub buffer_device_address: bool,
@@ -219,8 +219,8 @@ impl Allocation {
     /// without this library, because that will lead to undefined behavior.
     ///
     /// # Safety
-    /// The result of this function can safely be passed into [`ash::Device::bind_buffer_memory()`],
-    /// [`ash::Device::bind_image_memory()`] etc. It is exposed for this reason.  Keep in mind to
+    /// The result of this function can safely be passed into [`lye::Device::bind_buffer_memory()`],
+    /// [`lye::Device::bind_image_memory()`] etc. It is exposed for this reason.  Keep in mind to
     /// also pass [`Self::offset()`] along to those.
     ///
     /// Also, this [`Allocation`] must not be [`Allocator::free()`]d while such a created resource
@@ -352,7 +352,7 @@ pub(crate) struct MemoryBlock {
 
 impl MemoryBlock {
     fn new(
-        device: &ash::Device,
+        device: &lye::Device,
         size: u64,
         mem_type_index: usize,
         mapped: bool,
@@ -369,7 +369,7 @@ impl MemoryBlock {
             let mut flags_info = vk::MemoryAllocateFlagsInfo::default().flags(allocation_flags);
             // TODO(manon): Test this based on if the device has this feature enabled or not
             let alloc_info = if buffer_device_address {
-                alloc_info.push_next(&mut flags_info)
+                alloc_info.push(&mut flags_info)
             } else {
                 alloc_info
             };
@@ -379,11 +379,11 @@ impl MemoryBlock {
             let alloc_info = match allocation_scheme {
                 AllocationScheme::DedicatedBuffer(buffer) => {
                     dedicated_memory_info = dedicated_memory_info.buffer(buffer);
-                    alloc_info.push_next(&mut dedicated_memory_info)
+                    alloc_info.push(&mut dedicated_memory_info)
                 }
                 AllocationScheme::DedicatedImage(image) => {
                     dedicated_memory_info = dedicated_memory_info.image(image);
-                    alloc_info.push_next(&mut dedicated_memory_info)
+                    alloc_info.push(&mut dedicated_memory_info)
                 }
                 AllocationScheme::GpuAllocatorManaged => alloc_info,
             };
@@ -437,7 +437,7 @@ impl MemoryBlock {
         })
     }
 
-    fn destroy(self, device: &ash::Device) {
+    fn destroy(self, device: &lye::Device) {
         if self.mapped_ptr.is_some() {
             unsafe { device.unmap_memory(self.device_memory) };
         }
@@ -460,7 +460,7 @@ pub(crate) struct MemoryType {
 impl MemoryType {
     fn allocate(
         &mut self,
-        device: &ash::Device,
+        device: &lye::Device,
         desc: &AllocationCreateDesc<'_>,
         granularity: u64,
         #[cfg(feature = "std")] backtrace: Arc<Backtrace>,
@@ -655,7 +655,7 @@ impl MemoryType {
     }
 
     #[allow(clippy::needless_pass_by_value)]
-    fn free(&mut self, allocation: Allocation, device: &ash::Device) -> Result<()> {
+    fn free(&mut self, allocation: Allocation, device: &lye::Device) -> Result<()> {
         let block_idx = allocation.memory_block_index;
 
         let mem_block = self.memory_blocks[block_idx]
@@ -689,7 +689,7 @@ impl MemoryType {
 pub struct Allocator {
     pub(crate) memory_types: Vec<MemoryType>,
     pub(crate) memory_heaps: Vec<vk::MemoryHeap>,
-    device: ash::Device,
+    device: lye::Device,
     pub(crate) buffer_image_granularity: u64,
     pub(crate) debug_settings: AllocatorDebugSettings,
     allocation_sizes: AllocationSizes,
